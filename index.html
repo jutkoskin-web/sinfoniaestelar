@@ -161,7 +161,10 @@
                 <div class="hidden md:block h-4 w-px bg-indigo-950"></div>
                 <div class="text-gray-400">ENERGIA: <span id="master-energy-val" class="text-purple-400 font-bold">75%</span></div>
                 <div class="hidden md:block h-4 w-px bg-indigo-950"></div>
-                <div class="text-gray-400">MODO: <span id="current-mode-display" class="text-pink-400 font-bold">SINTETIZADOR</span></div>
+                <button onclick="forceAudioDiagnostic()" class="flex items-center space-x-1 bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/40 px-2 py-0.5 rounded text-[10px] text-indigo-300 transition-all active:scale-95">
+                    <i data-lucide="volume-2" class="w-3 h-3"></i>
+                    <span>TESTAR ÁUDIO</span>
+                </button>
             </div>
 
         </div>
@@ -577,7 +580,6 @@
 
     <!-- INTERATIVIDADE COM JAVASCRIPT & WEB AUDIO API -->
     <script>
-        // Inicialização de Ícones
         lucide.createIcons();
 
         // Variáveis do Sintetizador Cósmico
@@ -609,19 +611,19 @@
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 
-                // Nós de ganho e compressão
+                // Nó de ganho mestre para controle geral do volume
                 mainGainNode = audioCtx.createGain();
                 mainGainNode.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
                 
                 // Analisador para renderizar no canvas
                 analyserNode = audioCtx.createAnalyser();
-                analyserNode.fftSize = 254; // Compacto para visualização estilizada
+                analyserNode.fftSize = 256; // Compacto para visualização estilizada
                 
-                // Conectar os nós
+                // Conectar os nós de saída: Master Gain -> Analisador -> Alto-falantes
                 mainGainNode.connect(analyserNode);
                 analyserNode.connect(audioCtx.destination);
 
-                // Disparar loop de desenho
+                // Disparar loop de desenho do osciloscópio
                 drawWaveform();
             }
             if (audioCtx.state === 'suspended') {
@@ -690,6 +692,14 @@
             });
         });
 
+        // Forçar ativação e teste de áudio
+        function forceAudioDiagnostic() {
+            initAudio();
+            triggerFuturisticClick(523.25, 'sine', 0.2); // Nota Dó rápido de teste
+            logLearning("Autoteste Sônico Executado! Se você ouviu um 'bipe', o sistema está calibrado.");
+            incrementReactivity();
+        }
+
         // Som de Feedback Rápido ao interagir com menus/outros botões
         function triggerFuturisticClick(freq = 600, wave = 'sine', duration = 0.08) {
             try {
@@ -709,7 +719,7 @@
                 tempOsc.start();
                 tempOsc.stop(audioCtx.currentTime + duration);
             } catch (e) {
-                // Previne crash caso áudio ainda não tenha inicializado
+                // Previne crash se áudio ainda não foi desbloqueado
             }
         }
 
@@ -717,7 +727,7 @@
         function playNote(frequency, noteName, buttonEl) {
             initAudio();
 
-            // Parar oscilador anterior, se houver
+            // Parar oscilador monofônico anterior se o usuário tocar muito rápido
             if (currentOscillator) {
                 try {
                     currentOscillator.stop();
@@ -729,16 +739,19 @@
             currentOscillator.type = currentWaveform;
             currentOscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
 
-            // Conectar ao ganho principal do sistema
-            currentOscillator.connect(mainGainNode);
-            currentOscillator.start();
-
-            // Desvanecimento suave para não estalar o áudio
+            // Criar um ganho isolado (Envelope de Volume) para esta nota específica
+            const noteGainNode = audioCtx.createGain();
+            noteGainNode.gain.setValueAtTime(1.0, audioCtx.currentTime);
+            
             const duration = 0.6;
-            mainGainNode.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
-            mainGainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            // Rampa descendente suave para a nota sumir sem estalos
+            noteGainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
 
-            // Parar o oscilador fisicamente após o som acabar
+            // Conectar: Oscilador -> Ganho da Nota -> Ganho Mestre (Master Volume)
+            currentOscillator.connect(noteGainNode);
+            noteGainNode.connect(mainGainNode);
+
+            currentOscillator.start();
             currentOscillator.stop(audioCtx.currentTime + duration);
 
             // Atualizar HUD e Métricas do Canvas
@@ -829,13 +842,14 @@
             incrementReactivity();
         }
 
-        // --- DINÂMICA (Volume) ---
+        // --- DINÂMICA (Volume Master) ---
         function setVolume(vol, label, buttonEl) {
             currentVolume = vol;
             triggerFuturisticClick(350, 'sawtooth');
 
             if (mainGainNode && audioCtx) {
-                mainGainNode.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
+                // Suaviza a transição de volume mestre
+                mainGainNode.gain.linearRampToValueAtTime(currentVolume, audioCtx.currentTime + 0.1);
             }
 
             // Seleção de Botões de Dinâmica
@@ -899,11 +913,11 @@
             pulseOsc.type = currentWaveform;
             pulseOsc.frequency.setValueAtTime(freq, audioCtx.currentTime);
 
-            pulseGain.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
+            pulseGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
             pulseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationSec);
 
             pulseOsc.connect(pulseGain);
-            pulseGain.connect(analyserNode);
+            pulseGain.connect(mainGainNode);
 
             pulseOsc.start();
             pulseOsc.stop(audioCtx.currentTime + durationSec);
