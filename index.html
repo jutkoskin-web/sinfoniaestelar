@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinfonia Estelar - Painel Temático de Teoria Musical</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & Rajdhani para o visual Sci-Fi -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #030712;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, rgba(139, 92, 246, 0.15) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.1) 0, transparent 50%);
+            overflow-x: hidden;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Efeito de Scanline retro */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg, 
+                rgba(255, 0, 0, 0.06), 
+                rgba(0, 255, 0, 0.02), 
+                rgba(0, 0, 255, 0.06)
+            );
+            background-size: 100% 4px, 6px 100%;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+        /* Grid Sci-fi animado de fundo */
+        .cyber-grid {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+            z-index: 0;
+            pointer-events: none;
+        }
+        /* Estilo personalizado para Tooltips interativos - Oculto em dispositivos sem mouse (coarse pointers) */
+        .custom-tooltip {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            transform: translateY(10px);
+        }
+        @media (pointer: fine) {
+            .has-tooltip:hover .custom-tooltip {
+                visibility: visible;
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* Animações e Pulsações Glow */
+        @keyframes glow-pulse {
+            0%, 100% { filter: drop-shadow(0 0 2px rgba(99, 102, 241, 0.5)); }
+            50% { filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.8)); }
+        }
+        .glow-active {
+            animation: glow-pulse 2s infinite;
+        }
+        /* Scrollbar Sci-fi */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3730a3;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4f46e5;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen relative flex flex-col justify-between">
+
+    <!-- Scanline e Grid Decorativo -->
+    <div class="scanlines"></div>
+    <div class="cyber-grid"></div>
+
+    <!-- TELA DE LOADING INICIAL (BOOT SEQUENCE) -->
+    <div id="boot-screen" class="fixed inset-0 bg-gray-950 z-50 flex flex-col items-center justify-center p-4 transition-all duration-700">
+        <div class="max-w-md w-full bg-gray-900/90 border-2 border-cyan-500/30 p-6 md:p-8 rounded-xl backdrop-blur-md relative overflow-hidden">
+            <!-- Cantoneiras Decorativas -->
+            <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-400"></div>
+            <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-400"></div>
+            <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-400"></div>
+            <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-400"></div>
+
+            <div class="flex items-center space-x-3 mb-6">
+                <div class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></div>
+                <h2 class="font-orbitron text-cyan-400 text-sm md:text-lg tracking-widest uppercase">Inicializando Painel</h2>
+            </div>
+
+            <!-- Terminal fictício de Boot -->
+            <div class="font-mono text-[11px] text-cyan-500/70 space-y-1 bg-black/40 p-4 rounded border border-cyan-900/40 mb-6 h-28 overflow-y-auto" id="boot-terminal">
+                <div>> Carregando oscilador de frequência senoidal... [OK]</div>
+                <div>> Mapeando espectrometria estelar de notas... [OK]</div>
+                <div>> Ativando gerador de Claves cósmicas... [OK]</div>
+                <div>> Calibrando filtros de ressonância de oitavas... [OK]</div>
+            </div>
+
+            <!-- Barra de Progresso do Boot -->
+            <div class="relative w-full h-3 bg-gray-950 rounded-full overflow-hidden border border-cyan-900">
+                <div id="boot-progress" class="absolute top-0 left-0 h-full w-0 bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500 transition-all duration-300"></div>
+            </div>
+
+            <div class="flex justify-between items-center mt-3 text-[10px] font-orbitron text-cyan-400">
+                <span id="boot-status">Sincronizando Motores Rítmicos...</span>
+                <span id="boot-percent">0%</span>
+            </div>
+
+            <button id="btn-ignite" class="hidden mt-6 w-full py-3 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-orbitron tracking-widest text-xs md:text-sm rounded uppercase shadow-lg shadow-cyan-500/20 active:scale-95 transition-all">
+                Iniciar Missão Musical
+            </button>
+        </div>
+    </div>
+
+    <!-- CABEÇALHO DO PAINEL -->
+    <header class="relative z-10 border-b border-indigo-950 bg-gray-950/70 backdrop-blur-md px-4 md:px-6 py-3 md:py-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">
+            
+            <div class="flex items-center space-x-3 md:space-x-4">
+                <!-- Logotipo Animado -->
+                <div class="relative w-10 h-10 md:w-12 md:h-12 flex items-center justify-center bg-indigo-950/60 rounded-xl border border-indigo-500/40 glow-active">
+                    <i data-lucide="music-4" class="w-5 h-5 md:w-6 md:h-6 text-indigo-400"></i>
+                    <div class="absolute -inset-1 rounded-xl bg-indigo-500/10 blur opacity-75"></div>
+                </div>
+                <div class="text-center md:text-left">
+                    <h1 class="font-orbitron text-lg md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 tracking-wider">
+                        SINFONIA ESTELAR v1.0
+                    </h1>
+                    <p class="text-[9px] md:text-xs text-indigo-300/70 tracking-widest uppercase">Estação de Comando de Teoria Musical</p>
+                </div>
+            </div>
+
+            <!-- Display de Status Central -->
+            <div class="flex flex-wrap items-center justify-center gap-2 md:gap-4 bg-gray-900/60 border border-indigo-950 px-3 py-1.5 rounded-lg text-xs font-mono">
+                <div class="flex items-center space-x-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-gray-400">STATUS: <span class="text-emerald-400 font-bold">ONLINE</span></span>
+                </div>
+                <div class="hidden md:block h-4 w-px bg-indigo-950"></div>
+                <div class="text-gray-400">ENERGIA: <span id="master-energy-val" class="text-purple-400 font-bold">75%</span></div>
+                <div class="hidden md:block h-4 w-px bg-indigo-950"></div>
+                <div class="text-gray-400">MODO: <span id="current-mode-display" class="text-pink-400 font-bold">SINTETIZADOR</span></div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- ÁREA DE COMANDO PRINCIPAL -->
+    <main class="relative z-10 max-w-7xl mx-auto w-full p-3 md:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 md:gap-6 flex-grow">
+        
+        <!-- COLUNA ESQUERDA: TEORIA E SELEÇÃO DE CLAVES / MODOS (4 COLS em Telas Grandes) -->
+        <div class="lg:col-span-4 flex flex-col gap-4 md:gap-6">
+            
+            <!-- PAINEL 1: ACADEMIA DE CLAVES -->
+            <div class="bg-gray-900/50 border border-indigo-500/20 rounded-xl p-4 md:p-5 backdrop-blur-sm relative overflow-hidden flex flex-col justify-between">
+                <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl"></div>
+                
+                <div>
+                    <div class="flex items-center justify-between mb-3 border-b border-indigo-950 pb-2">
+                        <h3 class="font-orbitron text-xs md:text-sm font-bold text-indigo-400 tracking-wider flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-cyan-400"></i>
+                            1. GERADOR DE CLAVES
+                        </h3>
+                        <span class="text-[9px] bg-indigo-950 text-indigo-300 border border-indigo-800 px-1.5 py-0.5 rounded font-mono">SELECTOR</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">Selecione uma clave para mudar a órbita de escuta:</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 md:gap-3">
+                    <!-- Botão 1: Clave de Sol -->
+                    <div class="relative has-tooltip">
+                        <button onclick="selectClave('sol', this)" class="clave-btn w-full p-2.5 md:p-3 bg-gray-950 hover:bg-indigo-900/30 border border-indigo-500/30 hover:border-indigo-400 rounded-lg flex flex-col items-center justify-center gap-1 md:gap-2 transition-all group active:scale-95 duration-200">
+                            <span class="text-2xl md:text-3xl group-hover:scale-110 transition-transform">𝄞</span>
+                            <span class="text-[9px] md:text-xs font-orbitron text-indigo-300 font-bold tracking-widest group-hover:text-cyan-300">CLAVE SOL</span>
+                        </button>
+                        <!-- Tooltip -->
+                        <div class="custom-tooltip hidden md:block absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 p-3 bg-gray-950 border border-indigo-500 text-xs text-gray-200 rounded-lg shadow-xl pointer-events-none">
+                            <p class="font-bold text-cyan-400 mb-1">𝄞 Clave de Sol</p>
+                            Guia as notas mais agudas e alegres, como o som de flautas ou violinos espaciais!
+                        </div>
+                    </div>
+
+                    <!-- Botão 2: Clave de Fá -->
+                    <div class="relative has-tooltip">
+                        <button onclick="selectClave('fa', this)" class="clave-btn w-full p-2.5 md:p-3 bg-gray-950 hover:bg-purple-900/30 border border-purple-500/20 hover:border-purple-400 rounded-lg flex flex-col items-center justify-center gap-1 md:gap-2 transition-all group active:scale-95 duration-200">
+                            <span class="text-2xl md:text-3xl group-hover:scale-110 transition-transform">𝄢</span>
+                            <span class="text-[9px] md:text-xs font-orbitron text-purple-300 font-bold tracking-widest group-hover:text-pink-300">CLAVE FÁ</span>
+                        </button>
+                        <!-- Tooltip -->
+                        <div class="custom-tooltip hidden md:block absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 p-3 bg-gray-950 border border-purple-500 text-xs text-gray-200 rounded-lg shadow-xl pointer-events-none">
+                            <p class="font-bold text-pink-400 mb-1">𝄢 Clave de Fá</p>
+                            Manda nos sons bem graves e profundos, como o contrabaixo!
+                        </div>
+                    </div>
+
+                    <!-- Botão 3: Clave de Dó -->
+                    <div class="relative has-tooltip">
+                        <button onclick="selectClave('do', this)" class="clave-btn w-full p-2.5 md:p-3 bg-gray-950 hover:bg-cyan-900/30 border border-cyan-500/20 hover:border-cyan-400 rounded-lg flex flex-col items-center justify-center gap-1 md:gap-2 transition-all group active:scale-95 duration-200">
+                            <span class="text-2xl md:text-3xl group-hover:scale-110 transition-transform">𝄡</span>
+                            <span class="text-[9px] md:text-xs font-orbitron text-cyan-300 font-bold tracking-widest group-hover:text-emerald-300">CLAVE DÓ</span>
+                        </button>
+                        <!-- Tooltip -->
+                        <div class="custom-tooltip hidden md:block absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 p-3 bg-gray-950 border border-cyan-500 text-xs text-gray-200 rounded-lg shadow-xl pointer-events-none">
+                            <p class="font-bold text-emerald-400 mb-1">𝄡 Clave de Dó</p>
+                            O som do meio-termo, nem muito agudo, nem muito grave!
+                        </div>
+                    </div>
+
+                    <!-- Botão 4: Modo Neutro (Bateria) -->
+                    <div class="relative has-tooltip">
+                        <button onclick="selectClave('neutro', this)" class="clave-btn w-full p-2.5 md:p-3 bg-gray-950 hover:bg-amber-900/30 border border-amber-500/20 hover:border-amber-400 rounded-lg flex flex-col items-center justify-center gap-1 md:gap-2 transition-all group active:scale-95 duration-200">
+                            <span class="text-2xl md:text-3xl group-hover:scale-110 transition-transform">𝄫</span>
+                            <span class="text-[9px] md:text-xs font-orbitron text-amber-300 font-bold tracking-widest group-hover:text-amber-400">NEUTRA</span>
+                        </button>
+                        <!-- Tooltip -->
+                        <div class="custom-tooltip hidden md:block absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 p-3 bg-gray-950 border border-amber-500 text-xs text-gray-200 rounded-lg shadow-xl pointer-events-none">
+                            <p class="font-bold text-amber-400 mb-1">𝄫 Clave Neutra</p>
+                            Usada para instrumentos sem nota definida, como bateria e percussão!
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAINEL 2: MOTORES RÍTMICOS / FIGURAS -->
+            <div class="bg-gray-900/50 border border-indigo-500/20 rounded-xl p-4 md:p-5 backdrop-blur-sm relative flex flex-col justify-between flex-grow">
+                <div>
+                    <div class="flex items-center justify-between mb-3 border-b border-indigo-950 pb-2">
+                        <h3 class="font-orbitron text-xs md:text-sm font-bold text-purple-400 tracking-wider flex items-center gap-2">
+                            <i data-lucide="zap" class="w-4 h-4 text-purple-400"></i>
+                            2. REATOR DE FIGURAS RÍTMICAS
+                        </h3>
+                        <span class="text-[9px] bg-purple-950 text-purple-300 border border-purple-800 px-1.5 py-0.5 rounded font-mono">DURATIONS</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">Figuras rítmicas definem a duração das notas:</p>
+                </div>
+
+                <!-- Lista de Figuras de Notas -->
+                <div class="space-y-2">
+                    <!-- Botão 5: Semibreve -->
+                    <div class="relative has-tooltip">
+                        <button onclick="triggerRhythm('semibreve', 4)" class="w-full p-2 md:p-2.5 bg-gray-950/80 hover:bg-indigo-950/50 border border-indigo-900/40 hover:border-indigo-400 rounded flex items-center justify-between text-left transition-all active:translate-x-1">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xl md:text-2xl text-indigo-400">𝅝</span>
+                                <div>
+                                    <h4 class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-gray-200">SEMIBREVE</h4>
+                                    <p class="text-[9px] text-gray-400">O gigante do tempo (4 Tempos)</p>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Botão 6: Mínima -->
+                    <div class="relative has-tooltip">
+                        <button onclick="triggerRhythm('minima', 2)" class="w-full p-2 md:p-2.5 bg-gray-950/80 hover:bg-purple-950/50 border border-indigo-900/40 hover:border-purple-400 rounded flex items-center justify-between text-left transition-all active:translate-x-1">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xl md:text-2xl text-purple-400">𝅗𝅥</span>
+                                <div>
+                                    <h4 class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-gray-200">MÍNIMA</h4>
+                                    <p class="text-[9px] text-gray-400">Meio caminho andado (2 Tempos)</p>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Botão 7: Semínima -->
+                    <div class="relative has-tooltip">
+                        <button onclick="triggerRhythm('seminima', 1)" class="w-full p-2 md:p-2.5 bg-gray-950/80 hover:bg-pink-950/50 border border-indigo-900/40 hover:border-pink-400 rounded flex items-center justify-between text-left transition-all active:translate-x-1">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xl md:text-2xl text-pink-400">𝅘𝅥</span>
+                                <div>
+                                    <h4 class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-gray-200">SEMÍNIMA</h4>
+                                    <p class="text-[9px] text-gray-400">O pulso padrão do motor (1 Tempo)</p>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Botão 8: Colcheia -->
+                    <div class="relative has-tooltip">
+                        <button onclick="triggerRhythm('colcheia', 0.5)" class="w-full p-2 md:p-2.5 bg-gray-950/80 hover:bg-cyan-950/50 border border-indigo-900/40 hover:border-cyan-400 rounded flex items-center justify-between text-left transition-all active:translate-x-1">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xl md:text-2xl text-cyan-400">𝅘𝅥𝅮</span>
+                                <div>
+                                    <h4 class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-gray-200">COLCHEIA</h4>
+                                    <p class="text-[9px] text-gray-400">Passo ágil rápido (0.5 Tempo)</p>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Botão 9: Semicolcheia -->
+                    <div class="relative has-tooltip">
+                        <button onclick="triggerRhythm('semicolcheia', 0.25)" class="w-full p-2 md:p-2.5 bg-gray-950/80 hover:bg-teal-950/50 border border-indigo-900/40 hover:border-teal-400 rounded flex items-center justify-between text-left transition-all active:translate-x-1">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xl md:text-2xl text-teal-400">𝅘𝅥𝅯</span>
+                                <div>
+                                    <h4 class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-gray-200">SEMICOLCHEIA</h4>
+                                    <p class="text-[9px] text-gray-400">Velocidade da luz (0.25 Tempo)</p>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Botão 10: Pausa Cósmica -->
+                    <div class="relative has-tooltip">
+                        <button onclick="triggerSilence()" class="w-full p-2 md:p-2.5 bg-amber-950/20 hover:bg-amber-950/40 border border-amber-900/30 hover:border-amber-400 rounded flex items-center justify-between text-left transition-all active:translate-x-1">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xl md:text-2xl text-amber-500">𝄾</span>
+                                <div>
+                                    <h4 class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-amber-400">PAUSA</h4>
+                                    <p class="text-[9px] text-gray-400">Silêncio absoluto do vácuo espacial</p>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- COLUNA CENTRAL: VISUALIZADOR DE ONDAS E TECLADO SINTETIZADOR (5 COLS em Telas Grandes) -->
+        <div class="lg:col-span-5 flex flex-col gap-4 md:gap-6">
+            
+            <!-- TELA MONITOR PRINCIPAL: OSCILOSCÓPIO / VISUALIZADOR -->
+            <div class="bg-gray-950 border-2 border-indigo-500/40 rounded-xl p-3 md:p-4 relative overflow-hidden flex flex-col flex-grow min-h-[220px] md:min-h-[300px]">
+                <!-- Linhas Grid de Radar no Canvas -->
+                <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(circle,transparent_40%,rgba(3,7,18,0.8)_100%)] z-10"></div>
+                
+                <!-- Decorações de Tela Futurista -->
+                <div class="flex justify-between items-center text-[9px] md:text-[10px] font-mono text-indigo-400/80 mb-2 relative z-20">
+                    <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping"></span> RADAR SÔNICO</span>
+                    <span id="hz-indicator">FREQ: 0.00 Hz</span>
+                    <span>CORE-4</span>
+                </div>
+
+                <!-- Canvas Visualizador com Altura Otimizada para Celular -->
+                <div class="relative h-28 md:h-auto md:flex-grow bg-black/60 rounded border border-indigo-950/60 overflow-hidden flex items-center justify-center">
+                    <canvas id="oscillator-canvas" class="absolute inset-0 w-full h-full"></canvas>
+                    <div id="no-sound-alert" class="text-[10px] md:text-xs font-orbitron text-indigo-500/50 uppercase tracking-widest text-center pointer-events-none z-10 px-4">
+                        Toque uma nota abaixo para ativar o oscilador
+                    </div>
+                </div>
+
+                <!-- Painel de Métricas abaixo do Canvas -->
+                <div class="grid grid-cols-3 gap-2 mt-2 md:mt-3 relative z-20">
+                    <div class="bg-gray-900/80 border border-indigo-950 p-1 md:p-2 rounded text-center">
+                        <span class="block text-[8px] md:text-[9px] text-gray-400 font-mono">RESONANCE</span>
+                        <span id="canvas-resonance" class="font-orbitron text-[10px] md:text-xs text-cyan-400 font-bold">1.0</span>
+                    </div>
+                    <div class="bg-gray-900/80 border border-indigo-950 p-1 md:p-2 rounded text-center">
+                        <span class="block text-[8px] md:text-[9px] text-gray-400 font-mono">DYNAMICS</span>
+                        <span id="canvas-dynamics" class="font-orbitron text-[10px] md:text-xs text-purple-400 font-bold">MED</span>
+                    </div>
+                    <div class="bg-gray-900/80 border border-indigo-950 p-1 md:p-2 rounded text-center">
+                        <span class="block text-[8px] md:text-[9px] text-gray-400 font-mono">TEMPO</span>
+                        <span id="canvas-time" class="font-orbitron text-[10px] md:text-xs text-pink-400 font-bold">0.0s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TECLADO DO SINTETIZADOR SÔNICO (Teclas maiores e responsivas para celular) -->
+            <div class="bg-gray-900/50 border border-indigo-500/20 rounded-xl p-4 md:p-5 backdrop-blur-sm relative">
+                <div class="flex items-center justify-between mb-3 border-b border-indigo-950 pb-2">
+                    <h3 class="font-orbitron text-xs md:text-sm font-bold text-pink-400 tracking-wider flex items-center gap-2">
+                        <i data-lucide="keyboard" class="w-4 h-4 text-pink-400"></i>
+                        3. SINTETIZADOR DA ESCALA MAIOR
+                    </h3>
+                    <span class="text-[9px] bg-pink-950 text-pink-300 border border-pink-800 px-1.5 py-0.5 rounded font-mono">LIVE SYNTH</span>
+                </div>
+                
+                <p class="text-xs text-gray-400 mb-3">Toque as notas galácticas para ver as vibrações sonoras:</p>
+                
+                <!-- Estrutura do Teclado Piano - Altura e espaçamento adequados para dedos de crianças no celular -->
+                <div class="grid grid-cols-8 gap-1 md:gap-1.5 h-24 md:h-36">
+                    
+                    <!-- Botão 11: Dó -->
+                    <button onclick="playNote(261.63, 'Dó', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-indigo-600/40 border-b-4 border-indigo-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-indigo-300">C4</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">DÓ</span>
+                    </button>
+
+                    <!-- Botão 12: Ré -->
+                    <button onclick="playNote(293.66, 'Ré', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-purple-600/40 border-b-4 border-purple-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-purple-300">D4</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">RÉ</span>
+                    </button>
+
+                    <!-- Botão 13: Mí -->
+                    <button onclick="playNote(329.63, 'Mi', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-pink-600/40 border-b-4 border-pink-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-pink-300">E4</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">MÍ</span>
+                    </button>
+
+                    <!-- Botão 14: Fá -->
+                    <button onclick="playNote(349.23, 'Fá', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-red-600/40 border-b-4 border-red-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-red-300">F4</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">FÁ</span>
+                    </button>
+
+                    <!-- Botão 15: Sol -->
+                    <button onclick="playNote(392.00, 'Sol', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-amber-600/40 border-b-4 border-amber-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-amber-300">G4</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">SOL</span>
+                    </button>
+
+                    <!-- Botão 16: Lá -->
+                    <button onclick="playNote(440.00, 'Lá', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-emerald-600/40 border-b-4 border-emerald-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-emerald-300">A4</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">LÁ</span>
+                    </button>
+
+                    <!-- Botão 17: Si -->
+                    <button onclick="playNote(493.88, 'Si', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-cyan-600/40 border-b-4 border-cyan-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-cyan-300">B4</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">SI</span>
+                    </button>
+
+                    <!-- Botão 18: Dó Superior -->
+                    <button onclick="playNote(523.25, 'Dó+', this)" class="synth-key w-full h-full bg-indigo-950/80 hover:bg-rose-600/40 border-b-4 border-rose-500 rounded flex flex-col justify-end pb-2 md:pb-3 items-center transition-all active:scale-95 duration-100 touch-manipulation">
+                        <span class="font-mono text-[8px] md:text-[9px] text-rose-300">C5</span>
+                        <span class="font-orbitron text-[10px] md:text-xs font-bold text-white">DÓ+</span>
+                    </button>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- COLUNA DIREITA: AJUSTES DE TIMBRE, DINÂMICA E EXTRAS (3 COLS em Telas Grandes) -->
+        <div class="lg:col-span-3 flex flex-col gap-4 md:gap-6">
+            
+            <!-- PAINEL 4: ONDAS DO TIMBRE / SENSOR -->
+            <div class="bg-gray-900/50 border border-indigo-500/20 rounded-xl p-4 md:p-5 backdrop-blur-sm relative flex flex-col justify-between flex-grow">
+                <div>
+                    <div class="flex items-center justify-between mb-3 border-b border-indigo-950 pb-2">
+                        <h3 class="font-orbitron text-xs md:text-sm font-bold text-cyan-400 tracking-wider flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+                            4. TIMBRES DA ONDA
+                        </h3>
+                        <span class="text-[9px] bg-cyan-950 text-cyan-300 border border-cyan-800 px-1.5 py-0.5 rounded font-mono">TIMBRE</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">O timbre define o formato físico e a "cor" do som:</p>
+                </div>
+
+                <div class="space-y-2">
+                    
+                    <!-- Botão 19: Senoide (Suave) -->
+                    <button onclick="setWaveform('sine', this)" class="wave-btn w-full py-2 px-3 bg-indigo-500/10 hover:bg-indigo-500/20 border-2 border-indigo-500 rounded-lg flex items-center justify-between transition-all active:scale-98">
+                        <span class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-indigo-300">SENOIDE (SUAVE)</span>
+                        <span class="text-base">〜</span>
+                    </button>
+
+                    <!-- Botão 20: Quadrada (Retro) -->
+                    <button onclick="setWaveform('square', this)" class="wave-btn w-full py-2 px-3 bg-gray-950 hover:bg-purple-900/20 border-2 border-transparent hover:border-purple-500/50 rounded-lg flex items-center justify-between transition-all active:scale-98">
+                        <span class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-purple-300">QUADRADA (RETRO)</span>
+                        <span class="text-base">⊓⊔</span>
+                    </button>
+
+                    <!-- Botão 21: Dente de Serra (Áspero) -->
+                    <button onclick="setWaveform('sawtooth', this)" class="wave-btn w-full py-2 px-3 bg-gray-950 hover:bg-pink-900/20 border-2 border-transparent hover:border-pink-500/50 rounded-lg flex items-center justify-between transition-all active:scale-98">
+                        <span class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-pink-300">SERRA (ÁSPERA)</span>
+                        <span class="text-base">📐</span>
+                    </button>
+
+                    <!-- Botão 22: Triangular (Flauta) -->
+                    <button onclick="setWaveform('triangle', this)" class="wave-btn w-full py-2 px-3 bg-gray-950 hover:bg-teal-900/20 border-2 border-transparent hover:border-teal-500/50 rounded-lg flex items-center justify-between transition-all active:scale-98">
+                        <span class="text-[11px] md:text-xs font-orbitron font-bold tracking-wider text-teal-300">TRIANGULAR (MISTA)</span>
+                        <span class="text-base">▲</span>
+                    </button>
+
+                </div>
+            </div>
+
+            <!-- PAINEL 5: INTENSIDADE & GERADOR DE DINÂMICA -->
+            <div class="bg-gray-900/50 border border-indigo-500/20 rounded-xl p-4 md:p-5 backdrop-blur-sm relative flex flex-col justify-between flex-grow">
+                <div>
+                    <div class="flex items-center justify-between mb-3 border-b border-emerald-950 pb-2">
+                        <h3 class="font-orbitron text-xs md:text-sm font-bold text-emerald-400 tracking-wider flex items-center gap-2">
+                            <i data-lucide="gauge" class="w-4 h-4 text-emerald-400"></i>
+                            5. DINÂMICA SÔNICA
+                        </h3>
+                        <span class="text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-1.5 py-0.5 rounded font-mono">DYNAMICS</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">Regula a força com que a onda viaja:</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    
+                    <!-- Botão 23: Pianissimo -->
+                    <button onclick="setVolume(0.05, 'PP', this)" class="dyn-btn p-2 bg-gray-950 hover:bg-emerald-950/40 border border-emerald-900/40 hover:border-emerald-400 rounded text-center transition-all active:scale-95 flex flex-col items-center justify-center">
+                        <span class="block text-lg font-bold text-emerald-400">𝄠</span>
+                        <span class="block text-[8px] md:text-[10px] font-orbitron text-gray-400 tracking-wider">PIANÍSSIMO</span>
+                    </button>
+
+                    <!-- Botão 24: Piano -->
+                    <button onclick="setVolume(0.15, 'P', this)" class="dyn-btn p-2 bg-gray-950 hover:bg-cyan-950/40 border border-cyan-900/40 hover:border-cyan-400 rounded text-center transition-all active:scale-95 flex flex-col items-center justify-center">
+                        <span class="block text-lg font-bold text-cyan-400">𝄡</span>
+                        <span class="block text-[8px] md:text-[10px] font-orbitron text-gray-400 tracking-wider">PIANO</span>
+                    </button>
+
+                    <!-- Botão 25: Forte -->
+                    <button onclick="setVolume(0.35, 'F', this)" class="dyn-btn p-2 bg-indigo-950/40 border border-indigo-500/50 hover:border-indigo-400 rounded text-center transition-all active:scale-95 flex flex-col items-center justify-center">
+                        <span class="block text-lg font-bold text-indigo-400">𝄢</span>
+                        <span class="block text-[8px] md:text-[10px] font-orbitron text-white tracking-wider">FORTE</span>
+                    </button>
+
+                    <!-- Botão 26: Fortissimo -->
+                    <button onclick="setVolume(0.5, 'FF', this)" class="dyn-btn p-2 bg-gray-950 hover:bg-pink-950/40 border border-pink-900/40 hover:border-pink-400 rounded text-center transition-all active:scale-95 flex flex-col items-center justify-center">
+                        <span class="block text-lg font-bold text-pink-400">𝄣</span>
+                        <span class="block text-[8px] md:text-[10px] font-orbitron text-gray-400 tracking-wider">FORTÍSSIMO</span>
+                    </button>
+
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER COM CONTROLES ADICIONAIS E TELEMETRIA -->
+    <footer class="relative z-10 border-t border-indigo-950 bg-gray-950/95 backdrop-blur-md px-4 md:px-6 py-3 md:py-4 mt-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            
+            <!-- Barra de Energia Musical do Painel -->
+            <div class="w-full md:w-1/3 space-y-1">
+                <div class="flex justify-between text-[10px] font-mono text-indigo-400">
+                    <span>REATOR HARMÔNICO ESTÁVEL</span>
+                    <span id="progress-val-hud">85% CARREGADO</span>
+                </div>
+                <div class="h-2 w-full bg-gray-900 rounded-full overflow-hidden border border-indigo-950 p-[1px]">
+                    <div id="rector-progress" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 85%;"></div>
+                </div>
+            </div>
+
+            <!-- Status de Explicação Educativa Dinâmico - Centralizado e em destaque no celular -->
+            <div class="bg-indigo-950/30 border border-indigo-800/40 px-3 py-2.5 rounded-lg flex-grow max-w-lg w-full flex items-start gap-2.5">
+                <i data-lucide="compass" class="w-4 h-4 md:w-5 md:h-5 text-indigo-400 flex-shrink-0 mt-0.5 animate-spin" style="animation-duration: 10s;"></i>
+                <div>
+                    <h5 class="text-[10px] md:text-xs font-orbitron font-bold text-indigo-300 tracking-wider">DIÁRIO DE BORDO MUSICAL</h5>
+                    <p id="learning-logger" class="text-[11px] md:text-xs text-gray-200 mt-0.5 leading-relaxed">
+                        Toque em qualquer botão ou nota para que o computador de bordo analise as frequências!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Créditos rápidos -->
+            <div class="text-[9px] md:text-[10px] font-mono text-gray-500 text-center md:text-right">
+                <span>COORDENADAS: SEGMENTO SOLAR 4</span><br>
+                <span>SINFONIA ESTELAR © 2026</span>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- INTERATIVIDADE COM JAVASCRIPT & WEB AUDIO API -->
+    <script>
+        // Inicialização de Ícones
+        lucide.createIcons();
+
+        // Variáveis do Sintetizador Cósmico
+        let audioCtx = null;
+        let mainGainNode = null;
+        let analyserNode = null;
+        let currentOscillator = null;
+
+        let currentWaveform = 'sine'; // Suave por padrão
+        let currentVolume = 0.25; // Volume inicial moderado
+        let currentClave = 'sol'; // Clave padrão
+
+        // Elementos do Canvas
+        const canvas = document.getElementById('oscillator-canvas');
+        const canvasCtx = canvas.getContext('2d');
+        let animationFrameId;
+
+        // Redimensionamento Inteligente do Canvas
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            drawWaveform();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        setTimeout(resizeCanvas, 500);
+
+        // Inicializar o Contexto de Áudio de forma segura e responsiva ao primeiro toque
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Nós de ganho e compressão
+                mainGainNode = audioCtx.createGain();
+                mainGainNode.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
+                
+                // Analisador para renderizar no canvas
+                analyserNode = audioCtx.createAnalyser();
+                analyserNode.fftSize = 254; // Compacto para visualização estilizada
+                
+                // Conectar os nós
+                mainGainNode.connect(analyserNode);
+                analyserNode.connect(audioCtx.destination);
+
+                // Disparar loop de desenho
+                drawWaveform();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // --- SISTEMA DE INICIALIZAÇÃO (BOOT) COM ANIMAÇÃO ---
+        window.addEventListener('DOMContentLoaded', () => {
+            const bootScreen = document.getElementById('boot-screen');
+            const bootProgress = document.getElementById('boot-progress');
+            const bootPercent = document.getElementById('boot-percent');
+            const bootStatus = document.getElementById('boot-status');
+            const btnIgnite = document.getElementById('btn-ignite');
+            const bootTerminal = document.getElementById('boot-terminal');
+
+            const logs = [
+                "> Sincronizando gerador de pulso rítmico...",
+                "> Carregando módulo de Claves Espaciais...",
+                "> Ativando reator de semínimas e colcheias...",
+                "> Mapeando frequências do Sintetizador Estelar...",
+                "> Ligando osciloscópio de feedback visual...",
+                "> Todos os motores estão no tom ideal. Pronto!"
+            ];
+
+            let progress = 0;
+            let logIdx = 0;
+
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 8) + 4;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    
+                    // Exibir botão de partida
+                    bootStatus.innerText = "Sistemas prontos para decolagem!";
+                    bootStatus.classList.add('text-emerald-400');
+                    btnIgnite.classList.remove('hidden');
+                }
+
+                bootProgress.style.width = progress + '%';
+                bootPercent.innerText = progress + '%';
+
+                // Injetar logs divertidos no terminal simulado
+                if (progress % 15 === 0 && logIdx < logs.length) {
+                    const line = document.createElement('div');
+                    line.innerText = logs[logIdx];
+                    bootTerminal.appendChild(line);
+                    bootTerminal.scrollTop = bootTerminal.scrollHeight;
+                    logIdx++;
+                }
+            }, 100);
+
+            btnIgnite.addEventListener('click', () => {
+                // Inicia Contexto de Áudio e oculta tela de boot
+                initAudio();
+                
+                // Tocar som de boot
+                triggerFuturisticClick(440, 'triangle', 0.1);
+                setTimeout(() => triggerFuturisticClick(880, 'sine', 0.2), 100);
+
+                bootScreen.classList.add('opacity-0', 'pointer-events-none');
+                
+                // Atualizar explicação do Diário de Bordo
+                logLearning("Bem-vindo a bordo! O oscilador está pronto. Clique nas notas musicais para começar a explorar os sons do espaço.");
+            });
+        });
+
+        // Som de Feedback Rápido ao interagir com menus/outros botões
+        function triggerFuturisticClick(freq = 600, wave = 'sine', duration = 0.08) {
+            try {
+                if (!audioCtx) initAudio();
+                const tempOsc = audioCtx.createOscillator();
+                const tempGain = audioCtx.createGain();
+                
+                tempOsc.type = wave;
+                tempOsc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                tempGain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                tempGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                
+                tempOsc.connect(tempGain);
+                tempGain.connect(audioCtx.destination);
+                
+                tempOsc.start();
+                tempOsc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Previne crash caso áudio ainda não tenha inicializado
+            }
+        }
+
+        // --- SISTEMA DE NOTAS E SINTETIZADOR ---
+        function playNote(frequency, noteName, buttonEl) {
+            initAudio();
+
+            // Parar oscilador anterior, se houver
+            if (currentOscillator) {
+                try {
+                    currentOscillator.stop();
+                } catch(e){}
+            }
+
+            // Criar novo oscilador
+            currentOscillator = audioCtx.createOscillator();
+            currentOscillator.type = currentWaveform;
+            currentOscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+            // Conectar ao ganho principal do sistema
+            currentOscillator.connect(mainGainNode);
+            currentOscillator.start();
+
+            // Desvanecimento suave para não estalar o áudio
+            const duration = 0.6;
+            mainGainNode.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
+            mainGainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            // Parar o oscilador fisicamente após o som acabar
+            currentOscillator.stop(audioCtx.currentTime + duration);
+
+            // Atualizar HUD e Métricas do Canvas
+            document.getElementById('hz-indicator').innerText = `FREQ: ${frequency.toFixed(2)} Hz`;
+            document.getElementById('canvas-time').innerText = `${duration.toFixed(1)}s`;
+            document.getElementById('no-sound-alert').classList.add('hidden');
+
+            // Feedback visual no botão tocado
+            document.querySelectorAll('.synth-key').forEach(el => {
+                el.classList.remove('glow-active', 'bg-indigo-600/30');
+            });
+            buttonEl.classList.add('glow-active', 'bg-indigo-600/30');
+
+            // Logs Educativos sobre as Notas
+            let textNotes = {
+                'Dó': 'Nota DÓ: É a âncora da nossa escala maior galáctica. Soa estável e firme!',
+                'Ré': 'Nota RÉ: Uma nota de transição que dá a sensação de subida ou flutuação.',
+                'Mi': 'Nota MÍ: Esta nota dá brilho e cor alegre ao nosso acorde cósmico!',
+                'Fá': 'Nota FÁ: Muito perto de Mi, cria uma atmosfera de aventura e curiosidade.',
+                'Sol': 'Nota SOL: Um dos pontos de gravidade mais fortes da melodia galáctica!',
+                'Lá': 'Nota LÁ: Clássica e elegante, usada por naves alienígenas para sintonizar antenas!',
+                'Si': 'Nota SI: Muito aguda, gera tensão! Parece que precisa voltar correndo para o Dó.',
+                'Dó+': 'Nota DÓ AGUDO: Fechamos uma oitava inteira! O mesmo Dó, mas em tamanho menor e mais brilhante.'
+            };
+            logLearning(textNotes[noteName] || `Você disparou a frequência de ${noteName}`);
+            
+            // Incrementar barra de progresso do HUD
+            incrementReactivity();
+        }
+
+        // --- SELEÇÃO DE CLAVES ---
+        function selectClave(clave, buttonEl) {
+            currentClave = clave;
+            triggerFuturisticClick(400, 'triangle');
+
+            // Remover estilos ativos das outras claves
+            document.querySelectorAll('.clave-btn').forEach(btn => {
+                btn.className = btn.className.replace(/border-indigo-400|border-purple-400|border-cyan-400|border-amber-400/g, '');
+                btn.classList.add('border-indigo-500/20');
+            });
+
+            // Adicionar destaque na clave ativa
+            if (clave === 'sol') {
+                buttonEl.classList.add('border-indigo-400');
+                logLearning("Clave de Sol ativada! Ideal para flautas espaciais e melodias agudas brilhantes.");
+            } else if (clave === 'fa') {
+                buttonEl.classList.add('border-purple-400');
+                logLearning("Clave de Fá ativa! Todas as frequências graves do reator estelar foram otimizadas.");
+            } else if (clave === 'do') {
+                buttonEl.classList.add('border-cyan-400');
+                logLearning("Clave de Dó ativada! Focando na região intermediária para as naves medianas.");
+            } else {
+                buttonEl.classList.add('border-amber-400');
+                logLearning("Modo Neutro: Excelente para marcação de ritmo na sua bateria espacial!");
+            }
+
+            incrementReactivity();
+        }
+
+        // --- TIMBRE (Waveform) ---
+        function setWaveform(type, buttonEl) {
+            currentWaveform = type;
+            triggerFuturisticClick(500, 'square');
+
+            // Estilos visuais para botões de Timbre
+            document.querySelectorAll('.wave-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'border-purple-500', 'border-pink-500', 'border-teal-500');
+                btn.classList.add('border-transparent');
+            });
+
+            const colorMap = {
+                'sine': 'border-indigo-500',
+                'square': 'border-purple-500',
+                'sawtooth': 'border-pink-500',
+                'triangle': 'border-teal-500'
+            };
+            buttonEl.classList.remove('border-transparent');
+            buttonEl.classList.add(colorMap[type]);
+
+            // Atualizar status e explicações
+            let waveNames = {
+                'sine': 'Senoide (Suave) selecionada. Um som perfeitamente redondo e sem arestas!',
+                'square': 'Onda Quadrada ativada! Estilo Retrô-Chiptune dos videogames do milênio passado.',
+                'sawtooth': 'Dente de Serra pronto! Áspero e excelente para rasgar o som na poeira espacial.',
+                'triangle': 'Onda Triangular ativada! Equilíbrio perfeito entre o agudo suave e o encorpado.'
+            };
+            logLearning(waveNames[type]);
+            incrementReactivity();
+        }
+
+        // --- DINÂMICA (Volume) ---
+        function setVolume(vol, label, buttonEl) {
+            currentVolume = vol;
+            triggerFuturisticClick(350, 'sawtooth');
+
+            if (mainGainNode && audioCtx) {
+                mainGainNode.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
+            }
+
+            // Seleção de Botões de Dinâmica
+            document.querySelectorAll('.dyn-btn').forEach(btn => {
+                btn.classList.remove('border-emerald-400', 'border-cyan-400', 'border-indigo-400', 'border-pink-400');
+            });
+
+            const colorMap = {
+                'PP': 'border-emerald-400',
+                'P': 'border-cyan-400',
+                'F': 'border-indigo-400',
+                'FF': 'border-pink-400'
+            };
+            buttonEl.classList.add(colorMap[label]);
+
+            // Atualizar painéis
+            document.getElementById('canvas-dynamics').innerText = label;
+            
+            let dynamicsText = {
+                'PP': 'Pianíssimo (pp): Som tão baixinho quanto a queda de um grão de poeira cósmica.',
+                'P': 'Piano (p): Som calmo e suave, ideal para repouso em velocidade de cruzeiro.',
+                'F': 'Forte (f): Presença encorpada e de muita potência nas turbinas sônicas!',
+                'FF': 'Fortíssimo (ff): Atenção! Dinâmica no limite do reator. Muito poderoso!'
+            };
+            logLearning(dynamicsText[label]);
+            incrementReactivity();
+        }
+
+        // --- FIGURAS RÍTMICAS (Duração e Pulso) ---
+        function triggerRhythm(figure, duration) {
+            initAudio();
+            triggerFuturisticClick(800, 'sine', 0.1);
+
+            let description = "";
+            let freq = 440;
+
+            if (figure === 'semibreve') {
+                freq = 220;
+                description = "Disparando pulso de Semibreve! Um tom longo de 4 tempos inteiros.";
+            } else if (figure === 'minima') {
+                freq = 330;
+                description = "Disparando pulso de Mínima! Dois tempos constantes e ritmados.";
+            } else if (figure === 'seminima') {
+                freq = 440;
+                description = "Disparando pulso de Semínima! 1 batida inteira de marcação sônica.";
+            } else if (figure === 'colcheia') {
+                freq = 550;
+                description = "Disparando pulso de Colcheia! Rápido e cintilante no tempo de 0.5s.";
+            } else if (figure === 'semicolcheia') {
+                freq = 660;
+                description = "Disparando pulso de Semicolcheia! Velocidade da luz em apenas 0.25s.";
+            }
+
+            logLearning(description);
+
+            // Simular o pulsar do som de forma rápida usando o sintetizador
+            const durationSec = duration * 0.4; // Escalonado para ser ágil
+            const pulseOsc = audioCtx.createOscillator();
+            const pulseGain = audioCtx.createGain();
+
+            pulseOsc.type = currentWaveform;
+            pulseOsc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            pulseGain.gain.setValueAtTime(currentVolume, audioCtx.currentTime);
+            pulseGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationSec);
+
+            pulseOsc.connect(pulseGain);
+            pulseGain.connect(analyserNode);
+
+            pulseOsc.start();
+            pulseOsc.stop(audioCtx.currentTime + durationSec);
+
+            // Piscar a tela ou o canvas como feedback visual
+            document.getElementById('oscillator-canvas').classList.add('bg-indigo-900/40');
+            setTimeout(() => {
+                document.getElementById('oscillator-canvas').classList.remove('bg-indigo-900/40');
+            }, durationSec * 1000);
+
+            incrementReactivity();
+        }
+
+        function triggerSilence() {
+            triggerFuturisticClick(150, 'sine', 0.1);
+            logLearning("Pausa de Semínima selecionada. O silêncio serve para a música respirar e recarregar os motores rítmicos!");
+            
+            // Força silêncio no sintetizador se estivesse soando
+            if (currentOscillator) {
+                try { currentOscillator.stop(); } catch(e) {}
+            }
+
+            // Animação de repouso no canvas
+            document.getElementById('hz-indicator').innerText = 'FREQ: 0.00 Hz (PAUSA)';
+            document.getElementById('oscillator-canvas').classList.add('bg-black');
+            setTimeout(() => {
+                document.getElementById('oscillator-canvas').classList.remove('bg-black');
+            }, 500);
+
+            incrementReactivity();
+        }
+
+        // --- SISTEMA AUXILIAR DE FEEDBACK / HUD ---
+        function logLearning(message) {
+            document.getElementById('learning-logger').innerText = message;
+        }
+
+        // Reatividade Dinâmica da Barra de Energia do HUD
+        function incrementReactivity() {
+            const progressValHud = document.getElementById('progress-val-hud');
+            const rectorProgress = document.getElementById('rector-progress');
+            const masterEnergyVal = document.getElementById('master-energy-val');
+
+            // Gerar valor aleatório de carga que reflete ação mecânica do painel
+            let currentEnergy = Math.floor(Math.random() * 25) + 75;
+            
+            progressValHud.innerText = `${currentEnergy}% ENERGIA HARMÔNICA`;
+            rectorProgress.style.width = `${currentEnergy}%`;
+            masterEnergyVal.innerText = `${currentEnergy}%`;
+
+            // Mudar classe de cor dependendo da intensidade
+            if (currentEnergy > 90) {
+                rectorProgress.className = "h-full bg-gradient-to-r from-pink-500 via-purple-500 to-amber-400 rounded-full transition-all duration-300";
+            } else {
+                rectorProgress.className = "h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 rounded-full transition-all duration-300";
+            }
+        }
+
+        // --- LOOP DE RENDERIZAÇÃO DO CANVAS (OSCILOSCÓPIO) ---
+        function drawWaveform() {
+            if (!canvasCtx || !analyserNode) return;
+
+            animationFrameId = requestAnimationFrame(drawWaveform);
+
+            const bufferLength = analyserNode.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            
+            // Captura de dados de onda de áudio
+            analyserNode.getByteTimeDomainData(dataArray);
+
+            canvasCtx.fillStyle = 'rgba(3, 7, 18, 0.25)'; // Efeito ghost tail retro
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Linha média horizontal de referência do radar
+            canvasCtx.strokeStyle = 'rgba(99, 102, 241, 0.06)';
+            canvasCtx.lineWidth = 1;
+            canvasCtx.beginPath();
+            canvasCtx.moveTo(0, canvas.height / 2);
+            canvasCtx.lineTo(canvas.width, canvas.height / 2);
+            canvasCtx.stroke();
+
+            // Desenhar linha de onda sônica
+            canvasCtx.lineWidth = 2.5;
+            
+            // Cor muda de acordo com o timbre selecionado para dar profundidade de design
+            if (currentWaveform === 'sine') {
+                canvasCtx.strokeStyle = '#818cf8'; // Índigo
+            } else if (currentWaveform === 'square') {
+                canvasCtx.strokeStyle = '#c084fc'; // Roxo
+            } else if (currentWaveform === 'sawtooth') {
+                canvasCtx.strokeStyle = '#f472b6'; // Rosa
+            } else {
+                canvasCtx.strokeStyle = '#2dd4bf'; // Teal
+            }
+
+            canvasCtx.beginPath();
+
+            const sliceWidth = canvas.width * 1.0 / bufferLength;
+            let x = 0;
+
+            for (let i = 0; i < bufferLength; i++) {
+                const v = dataArray[i] / 128.0;
+                const y = v * canvas.height / 2;
+
+                if (i === 0) {
+                    canvasCtx.moveTo(x, y);
+                } else {
+                    canvasCtx.lineTo(x, y);
+                }
+
+                x += sliceWidth;
+            }
+
+            canvasCtx.lineTo(canvas.width, canvas.height / 2);
+            canvasCtx.stroke();
+
+            // Efeito de brilho nas bordas do gráfico sônico
+            canvasCtx.shadowBlur = 4;
+            canvasCtx.shadowColor = canvasCtx.strokeStyle;
+        }
+
+    </script>
+</body>
+</html>
